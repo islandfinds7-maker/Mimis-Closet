@@ -1,0 +1,138 @@
+import React, { useState } from "react";
+
+export default function MiMisCloset() {
+  const [cart, setCart] = useState([]);
+  const [products, setProducts] = useState([
+    { id: 1, name: "Vintage Denim Jacket", price: 45, image: "https://via.placeholder.com/200" },
+    { id: 2, name: "Floral Summer Dress", price: 30, image: "https://via.placeholder.com/200" }
+  ]);
+
+  const [newProduct, setNewProduct] = useState({ name: "", price: "", image: "" });
+
+  const addToCart = (product) => {
+    setCart([...cart, product]);
+  };
+
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+  const handleCheckout = async () => {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cart })
+    });
+
+    const data = await response.json();
+    window.location.href = data.url;
+  };
+
+  // ADMIN: Add product
+  const addProduct = () => {
+    if (!newProduct.name || !newProduct.price) return;
+
+    const product = {
+      id: Date.now(),
+      name: newProduct.name,
+      price: Number(newProduct.price),
+      image: newProduct.image || "https://via.placeholder.com/200"
+    };
+
+    setProducts([...products, product]);
+    setNewProduct({ name: "", price: "", image: "" });
+  };
+
+  // ADMIN: Delete product
+  const deleteProduct = (id) => {
+    setProducts(products.filter((p) => p.id !== id));
+  };
+
+  return (
+    <div className="min-h-screen bg-pink-50 text-gray-800">
+      {/* Header */}
+      <header className="bg-pink-200 p-4 flex justify-between">
+        <h1 className="text-2xl font-bold">MiMi's Closet</h1>
+        <div>Cart: {cart.length} (${total})</div>
+      </header>
+
+      {/* Store */}
+      <section className="p-8">
+        <h2 className="text-xl font-bold mb-4">Shop</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {products.map((product) => (
+            <div key={product.id} className="bg-white p-4 rounded-xl shadow">
+              <img src={product.image} alt="" />
+              <h3>{product.name}</h3>
+              <p>${product.price}</p>
+              <button onClick={() => addToCart(product)}>Add to Cart</button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Checkout */}
+      <section className="p-8">
+        <h2 className="text-xl font-bold">Checkout</h2>
+        {cart.map((item, i) => (
+          <p key={i}>{item.name} - ${item.price}</p>
+        ))}
+        <p>Total: ${total}</p>
+        <button onClick={handleCheckout}>Secure Checkout</button>
+      </section>
+
+      {/* ADMIN DASHBOARD */}
+      <section className="p-8 bg-white m-8 rounded-xl shadow">
+        <h2 className="text-xl font-bold mb-4">Admin Dashboard</h2>
+
+        <div className="grid gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="Product Name"
+            value={newProduct.name}
+            onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+            className="border p-2"
+          />
+          <input
+            type="number"
+            placeholder="Price"
+            value={newProduct.price}
+            onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+            className="border p-2"
+          />
+          <input
+            type="text"
+            placeholder="Image URL"
+            value={newProduct.image}
+            onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
+            className="border p-2"
+          />
+          <button onClick={addProduct} className="bg-pink-400 text-white p-2 rounded">
+            Add Product
+          </button>
+        </div>
+
+        <div>
+          <h3 className="font-semibold mb-2">Your Products</h3>
+          {products.map((p) => (
+            <div key={p.id} className="flex justify-between items-center border-b py-2">
+              <span>{p.name} - ${p.price}</span>
+              <button onClick={() => deleteProduct(p.id)} className="text-red-500">
+                Delete
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// SUCCESS PAGE
+export function SuccessPage() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-green-50">
+      <h1 className="text-3xl font-bold">Thank You for Your Purchase! 🎉</h1>
+      <p className="mt-4">A receipt has been sent to your email.</p>
+      <a href="/" className="mt-6 underline">Continue Shopping</a>
+    </div>
+  );
+}
